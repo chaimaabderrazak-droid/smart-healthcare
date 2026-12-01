@@ -1,0 +1,5 @@
+# Ajouter chaque service ici une fois son Dockerfile terminé.
+# Exemple :
+#   soap-dossier-patient:
+#     build: ./services/soap-dossier-patient
+services: {}
