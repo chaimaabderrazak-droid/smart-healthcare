@@ -1,6 +1,8 @@
 // Tous les appels passent par l'API Gateway (même origine, donc pas de CORS).
 const REST = "/api/rest";
 const SOAP = "/api/soap/";
+const GRAPHQL = "/api/graphql/";
+const ORCHESTRATEUR = "/api/orchestrateur";
 const NS = "http://smarthealthcare.tn/dossier-patient";
 const $ = (s) => document.querySelector(s);
 const patient = () => $("#patient").value;
@@ -55,6 +57,7 @@ function ligne(liste, texte, boutons = []) {
     li.append(b);
   }
   $(liste).append(li);
+  return li;
 }
 
 async function executer(action) {
@@ -208,8 +211,116 @@ $("#form-urgence").onsubmit = (e) => {
   });
 };
 
+// ---------- Tableau de bord (GraphQL + orchestrateur) ----------
+async function graphql(requete, variables) {
+  const r = await fetch(GRAPHQL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: requete, variables }),
+  });
+  const data = await r.json().catch(() => null);
+  if (!data || data.errors) throw new Error(data?.errors?.[0]?.message || `Erreur GraphQL (${r.status})`);
+  return data.data;
+}
+
+const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR");
+
+async function chargerFiches() {
+  const [{ fichesIntervention }, journal] = await Promise.all([
+    graphql(`{ fichesIntervention { id creeLe action droitsOuverts tauxRemboursement
+                patient { id nom prenom } alerte { priorite motif } } }`),
+    fetch(`${ORCHESTRATEUR}/journal`).then((r) => { if (!r.ok) throw new Error(`Erreur orchestrateur (${r.status})`); return r.json(); }),
+  ]);
+  $("#liste-fiches").replaceChildren();
+  if (!fichesIntervention.length) ligne("#liste-fiches", "Aucune fiche pour le moment.");
+  for (const f of fichesIntervention.slice(0, 15)) {
+    const droits = f.droitsOuverts ? `droits ouverts (${f.tauxRemboursement} %)` : "droits non confirmés";
+    const li = ligne("#liste-fiches", `${f.id}, ${heure(f.creeLe)} : ${f.patient.prenom} ${f.patient.nom} (${f.patient.id}), ${f.alerte.priorite} : ${f.alerte.motif}`);
+    const detail = document.createElement("small");
+    detail.textContent = `${f.action} ; ${droits}`;
+    li.firstChild.append(detail);
+  }
+  $("#liste-journal").replaceChildren();
+  if (!journal.length) ligne("#liste-journal", "Aucune alerte traitée.");
+  for (const j of journal.slice(0, 10)) {
+    const li = ligne("#liste-journal", `${heure(j.date)}, ${j.patient} : ${j.motif} (${j.statut})`);
+    for (const e of j.etapes) {
+      const d = document.createElement("small");
+      d.textContent = `${e.ok ? "OK" : "ÉCHEC"} ${e.service} : ${e.detail}`;
+      li.firstChild.append(d);
+    }
+  }
+}
+
+async function chargerPatients() {
+  const f = $("#form-filtre");
+  const filtres = { service: f.service.value || null, pathologie: f.pathologie.value || null, niveauRisque: f.niveauRisque.value || null };
+  const [tous, filtres_] = await Promise.all([
+    graphql("{ patients { service pathologie } }"),
+    graphql(`query($service: String, $pathologie: String, $niveauRisque: NiveauRisque) {
+      patients(service: $service, pathologie: $pathologie, niveauRisque: $niveauRisque) { id nom prenom age service pathologie niveauRisque } }`, filtres),
+  ]);
+  // les listes déroulantes sont construites à partir des données
+  for (const champ of ["service", "pathologie"]) {
+    const valeurs = [...new Set(tous.patients.map((p) => p[champ]).filter(Boolean))].sort();
+    f[champ].replaceChildren(f[champ].options[0], ...valeurs.map((v) => new Option(v, v)));
+    f[champ].value = filtres[champ] || "";
+  }
+  $("#liste-patients").replaceChildren();
+  if (!filtres_.patients.length) ligne("#liste-patients", "Aucun patient pour ce filtre.");
+  for (const p of filtres_.patients) {
+    const li = ligne("#liste-patients", `${p.prenom} ${p.nom} (${p.id}), ${p.age} ans, ${p.service}, ${p.pathologie} : risque ${p.niveauRisque}`,
+      [["Dossier", () => ouvrirDossier(p.id), "secondaire"]]);
+    li.dataset.risque = p.niveauRisque;
+  }
+}
+
+function section(titre, lignes) {
+  const bloc = document.createDocumentFragment();
+  const h = document.createElement("h3");
+  h.textContent = titre;
+  const ul = document.createElement("ul");
+  for (const t of lignes.length ? lignes : ["Aucune donnée."]) {
+    const li = document.createElement("li");
+    li.textContent = t;
+    ul.append(li);
+  }
+  bloc.append(h, ul);
+  return bloc;
+}
+
+// un seul appel GraphQL pour tout le dossier
+async function ouvrirDossier(id) {
+  const { patient: p } = await graphql(`query($id: ID!) { patient(id: $id) {
+      nom prenom age service pathologie niveauRisque
+      dernieresConstantes(limite: 5) { horodatage frequenceCardiaque spo2 temperature chute }
+      alertesRecentes(limite: 5) { priorite motif horodatage }
+      traitementEnCours { medicament posologie }
+      resumeSoins { total parType { type nombre } dernierSoin { date type description } } } }`, { id });
+  if (!p) throw new Error("Patient introuvable");
+  $("#titre-dossier").textContent = `Dossier de ${p.prenom} ${p.nom} (${id}), risque ${p.niveauRisque}`;
+  const c = $("#contenu-dossier");
+  c.replaceChildren(
+    section("Dernières constantes", p.dernieresConstantes.map((x) =>
+      `${heure(x.horodatage)} : FC ${x.frequenceCardiaque} bpm, SpO2 ${x.spo2} %, ${x.temperature} °C${x.chute ? ", chute" : ""}`)),
+    section("Alertes récentes", p.alertesRecentes.map((a) => `${heure(a.horodatage)} : ${a.priorite}, ${a.motif}`)),
+    section("Traitement en cours", p.traitementEnCours.map((t) => `${t.medicament} : ${t.posologie}`)),
+    section("Historique de soins", [
+      `${p.resumeSoins.total} soin(s) : ${p.resumeSoins.parType.map((t) => `${t.nombre} ${t.type}`).join(", ") || "aucun"}`,
+      ...(p.resumeSoins.dernierSoin ? [`Dernier : ${p.resumeSoins.dernierSoin.date}, ${p.resumeSoins.dernierSoin.description}`] : []),
+    ]),
+  );
+  $("#dossier").hidden = false;
+}
+
+$("#form-filtre").onsubmit = (e) => { e.preventDefault(); executer(chargerPatients); };
+setInterval(() => {
+  if (onglet === "dashboard" && !document.hidden) chargerFiches().catch(() => {});
+}, 5000);
+
 // ---------- Navigation ----------
-const chargeurs = { rdv: chargerRdv, profil: chargerProfil, cnam: chargerFeuilles, urgence: async () => {} };
+const chargeurs = { rdv: chargerRdv, profil: chargerProfil, cnam: chargerFeuilles, urgence: async () => {},
+  dashboard: async () => { $("#dossier").hidden = true; await Promise.all([chargerFiches(), chargerPatients()]); } };
 let onglet = "rdv";
 
 function ouvrir(nom) {

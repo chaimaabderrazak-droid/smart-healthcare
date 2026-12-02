@@ -5,6 +5,31 @@ services:
   rest-portail-patient:
     build: ./services/rest-portail-patient
 
+  graphql-dashboard:
+    build: ./services/graphql-dashboard
+
+  grpc-telemetrie:
+    build: ./services/grpc-telemetrie
+
+  iot-simulator:
+    build: ./iot-simulator
+    environment:
+      GRPC_HOST: grpc-telemetrie:50051
+      ID_PATIENT: P001
+      MODE: critique   # "aleatoire" : peu d'alertes, "normal" : aucune
+    depends_on:
+      - grpc-telemetrie
+
+  orchestrateur:
+    build: ./orchestrator
+    environment:
+      GRPC_HOST: grpc-telemetrie:50051
+    depends_on:
+      - grpc-telemetrie
+      - soap-dossier-patient
+      - rest-portail-patient
+      - graphql-dashboard
+
   web-client:
     build: ./web-client
 
@@ -15,4 +40,6 @@ services:
     depends_on:
       - soap-dossier-patient
       - rest-portail-patient
+      - graphql-dashboard
+      - orchestrateur
       - web-client

@@ -15,6 +15,13 @@ button { background:var(--bleu); color:#fff; border:0; border-radius:6px; paddin
 button.secondaire, nav button { background:#dbe7ec; color:var(--texte); }
 nav button.actif { background:var(--bleu); color:#fff; }
 button.danger { background:#b3261e; }
+.aide { margin:0 0 8px; color:#51646e; font-size:.9rem; }
+small { display:block; color:#51646e; }
+li[data-risque="ELEVE"], li[data-risque="CRITIQUE"] { border-left:4px solid #b3261e; padding-left:10px; }
+li[data-risque="MOYEN"] { border-left:4px solid #d98e04; padding-left:10px; }
+li[data-risque="FAIBLE"] { border-left:4px solid #2e7d32; padding-left:10px; }
+#contenu-dossier h3 { margin:14px 0 4px; font-size:1rem; }
+#contenu-dossier li { padding:5px 0; }
 ul { list-style:none; padding:0; margin:0; }
 li { padding:10px 0; border-bottom:1px solid #e3ebef; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 li span { flex:1; min-width:200px; }

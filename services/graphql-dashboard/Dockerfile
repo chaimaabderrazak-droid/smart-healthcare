@@ -1,2 +1,8 @@
-# Dockerfile du service graphql-dashboard
-# TODO : FROM, COPY, installation des dépendances, CMD
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY schema.graphql ./
+COPY src ./src
+EXPOSE 8003
+CMD ["node", "src/index.js"]
