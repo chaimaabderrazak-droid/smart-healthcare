@@ -1,5 +1,18 @@
-# Ajouter chaque service ici une fois son Dockerfile terminé.
-# Exemple :
-#   soap-dossier-patient:
-#     build: ./services/soap-dossier-patient
-services: {}
+services:
+  soap-dossier-patient:
+    build: ./services/soap-dossier-patient
+
+  rest-portail-patient:
+    build: ./services/rest-portail-patient
+
+  web-client:
+    build: ./web-client
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8090:80"
+    depends_on:
+      - soap-dossier-patient
+      - rest-portail-patient
+      - web-client
