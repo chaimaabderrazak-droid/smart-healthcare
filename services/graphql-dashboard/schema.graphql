@@ -1,3 +1,102 @@
 type Query {
   health: String!
 }
+enum NiveauRisque {
+  FAIBLE
+  MOYEN
+  ELEVE
+  CRITIQUE
+}
+
+type Patient {
+  id: ID!
+  nom: String!
+  prenom: String!
+  age: Int
+  service: String
+  pathologie: String
+  niveauRisque: NiveauRisque!
+  dernieresConstantes(limite: Int = 5): [ConstanteVitale!]!
+  alertesRecentes(limite: Int = 5): [Alerte!]!
+  traitementEnCours: [Traitement!]!
+  historiqueSoins(type: String): [Soin!]!
+  resumeSoins: ResumeSoins!
+}
+
+type ConstanteVitale {
+  horodatage: String!
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  chute: Boolean
+}
+type Alerte {
+  id: ID!
+  idPatient: ID!
+  priorite: String!
+  motif: String!
+  horodatage: String!
+}
+type Traitement {
+  medicament: String!
+  posologie: String!
+}
+type Soin {
+  date: String!
+  type: String!
+  description: String!
+  medecin: String
+}
+type ComptageSoin {
+  type: String!
+  nombre: Int!
+}
+type ResumeSoins {
+  total: Int!
+  parType: [ComptageSoin!]!
+  dernierSoin: Soin
+}
+
+type FicheIntervention {
+  id: ID!
+  patient: Patient!
+  alerte: Alerte!
+  droitsOuverts: Boolean!
+  tauxRemboursement: Int
+  action: String!
+  creeLe: String!
+}
+
+input MesureInput {
+  frequenceCardiaque: Int
+  spo2: Int
+  temperature: Float
+  chute: Boolean
+}
+input AlerteInput {
+  id: ID!
+  priorite: String!
+  motif: String!
+  horodatage: String!
+  mesure: MesureInput
+}
+
+type Query {
+  patient(id: ID!): Patient
+  patients(
+    service: String
+    pathologie: String
+    niveauRisque: NiveauRisque
+  ): [Patient!]!
+  fichesIntervention: [FicheIntervention!]!
+}
+
+type Mutation {
+  creerFicheIntervention(
+    idPatient: ID!
+    alerte: AlerteInput!
+    droitsOuverts: Boolean!
+    tauxRemboursement: Int
+    action: String!
+  ): FicheIntervention!
+}
