@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Healthcare</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Smart Healthcare</h1>
+  <label>Patient
+    <select id="patient"><option>P001</option><option>P002</option><option>P003</option></select>
+  </label>
+</header>
+<nav>
+  <button data-tab="rdv" class="actif">Rendez-vous</button>
+  <button data-tab="profil">Profil et ordonnances</button>
+  <button data-tab="cnam">Assurance CNAM</button>
+  <button data-tab="urgence">Urgence</button>
+</nav>
+<p id="message" role="status" hidden></p>
+<main>
+  <section id="rdv">
+    <div class="carte">
+      <h2 id="titre-rdv">Prendre un rendez-vous</h2>
+      <form id="form-rdv">
+        <label>Créneau <select name="creneauId" required></select></label>
+        <label>Motif <input name="motif" required minlength="3"></label>
+        <button>Enregistrer</button>
+        <button type="button" id="abandon" class="secondaire" hidden>Abandonner la modification</button>
+      </form>
+    </div>
+    <div class="carte"><h2>Mes rendez-vous</h2><ul id="liste-rdv"></ul></div>
+  </section>
+
+  <section id="profil" hidden>
+    <div class="carte">
+      <h2>Mes coordonnées</h2>
+      <form id="form-profil">
+        <label>Téléphone (8 chiffres) <input name="telephone" required pattern="[0-9]{8}"></label>
+        <label>E-mail <input name="email" type="email" required></label>
+        <label>Adresse <input name="adresse" required minlength="2"></label>
+        <button>Mettre à jour</button>
+      </form>
+    </div>
+    <div class="carte"><h2>Ordonnances</h2><ul id="liste-ordonnances"></ul></div>
+  </section>
+
+  <section id="cnam" hidden>
+    <div class="carte">
+      <h2>Droits et feuille de soins</h2>
+      <form id="form-cnam">
+        <label>Code vignette <input name="codeVignette" required placeholder="CNAM-1001"></label>
+        <label>Code acte <select name="codeActe"><option>C</option><option>CS</option><option>K</option></select></label>
+        <label>Coefficient (pour la feuille) <input name="coefficient" type="number" min="1" max="500" value="1" required></label>
+        <button value="droits">Vérifier les droits</button>
+        <button value="feuille">Émettre la feuille de soins</button>
+      </form>
+      <p id="resultat-cnam"></p>
+    </div>
+    <div class="carte">
+      <h2>Historique des feuilles de soins</h2>
+      <ul id="liste-feuilles"></ul>
+    </div>
+    <div class="carte">
+      <h2>Comparer les garanties</h2>
+      <form id="form-comparer">
+        <label>Avec le patient <select name="autre"><option>P002</option><option>P001</option><option>P003</option></select></label>
+        <button>Comparer</button>
+      </form>
+      <p id="resultat-comparer"></p>
+    </div>
+  </section>
+
+  <section id="urgence" hidden>
+    <div class="carte">
+      <h2>Intervention d'urgence (simulation)</h2>
+      <p>Aucun service de secours réel n'est contacté.</p>
+      <form id="form-urgence">
+        <label>Motif <input name="motif" required minlength="3"></label>
+        <button value="rendez-vous" class="danger">Réserver un créneau d'urgence</button>
+        <button value="ambulances" class="danger">Envoyer une ambulance</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
