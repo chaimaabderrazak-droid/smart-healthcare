@@ -1,6 +1,9 @@
 openapi: 3.1.0
 info:
   title: API REST - Portail Patient
+  description: Les requêtes arrivent par la gateway, qui authentifie l'utilisateur
+    et ajoute les en-têtes X-Role et X-Patient-Id. Un patient n'accède qu'à ses propres
+    données (403 sinon).
   version: 1.0.0
 paths:
   /health:

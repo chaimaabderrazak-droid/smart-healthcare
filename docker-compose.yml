@@ -5,6 +5,12 @@ services:
   rest-portail-patient:
     build: ./services/rest-portail-patient
 
+  auth-service:
+    build: ./services/auth-service
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-}   # vide : clé aléatoire à chaque démarrage
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}   # true derrière HTTPS
+
   graphql-dashboard:
     build: ./services/graphql-dashboard
 
@@ -38,6 +44,7 @@ services:
     ports:
       - "8090:80"
     depends_on:
+      - auth-service
       - soap-dossier-patient
       - rest-portail-patient
       - graphql-dashboard
