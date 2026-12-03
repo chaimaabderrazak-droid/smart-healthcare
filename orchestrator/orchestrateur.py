@@ -97,7 +97,7 @@ def verifier_droits(id_patient):
 # ---------- Étape REST ----------
 def prendre_en_charge(alerte):
     corps = json.dumps({"patientId": alerte.id_patient, "motif": alerte.motif}).encode()
-    entetes = {"Content-Type": "application/json"}
+    entetes = {"Content-Type": "application/json", "X-Role": "service"}
     prefixe = ""
     if alerte.priorite != pb.CRITIQUE:
         code, reponse = appeler(REST_URL + "/urgences/rendez-vous", corps, entetes)

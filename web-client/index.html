@@ -7,32 +7,151 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Smart Healthcare</h1>
-  <label>Patient
-    <select id="patient"><option>P001</option><option>P002</option><option>P003</option></select>
-  </label>
+<header class="entete">
+  <div class="marque">
+    <svg viewBox="0 0 32 20" width="32" height="20" aria-hidden="true"><path d="M1 11 H9 L12 3 L17 18 L21 8 L23 11 H31" class="marque-trait"/></svg>
+    <h1>Smart Healthcare</h1>
+  </div>
+  <div id="session" hidden>
+    <span id="utilisateur"></span>
+    <button id="deconnexion" class="secondaire">Déconnexion</button>
+  </div>
 </header>
-<nav>
-  <button data-tab="rdv" class="actif">Rendez-vous</button>
-  <button data-tab="profil">Profil et ordonnances</button>
-  <button data-tab="cnam">Assurance CNAM</button>
-  <button data-tab="urgence">Urgence</button>
+
+<section id="connexion" class="carte" hidden>
+  <h2>Connexion</h2>
+  <form id="form-connexion">
+    <label>Identifiant <input name="username" autocomplete="username" required maxlength="64"></label>
+    <label>Mot de passe <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+    <button>Se connecter</button>
+  </form>
+  <p id="erreur-connexion" class="erreur-texte" role="alert"></p>
+  <p class="aide">Comptes de démonstration : patient1 / patient123 (dossier P001), medecin / medecin123, admin / admin123.</p>
+</section>
+
+<div id="application" hidden>
+<nav id="onglets" aria-label="Sections">
   <button data-tab="dashboard">Tableau de bord</button>
+  <button data-tab="interventions">Interventions</button>
+  <button data-tab="cnam">Assurance CNAM</button>
+  <button data-tab="rdv">Rendez-vous</button>
+  <button data-tab="profil">Profil et ordonnances</button>
+  <button data-tab="urgence">Urgence</button>
 </nav>
 <p id="message" role="status" hidden></p>
 <main>
-  <section id="rdv">
+  <!-- ===== Console du personnel médical ===== -->
+  <section id="dashboard" hidden>
+    <div class="filtres">
+      <label>Service <select id="f-service"><option value="">Tous les services</option></select></label>
+      <label>Niveau de risque
+        <select id="f-risque">
+          <option value="">Tous les niveaux</option>
+          <option value="CRITIQUE">Critique</option>
+          <option value="ELEVE">Élevé</option>
+          <option value="MOYEN">Moyen</option>
+          <option value="FAIBLE">Faible</option>
+        </select>
+      </label>
+      <span id="maj" class="aide"></span>
+    </div>
+
+    <div id="resume" class="resume"></div>
+
+    <div class="grille-graphiques">
+      <article class="carte">
+        <h2>Alertes sur 24 h</h2>
+        <p class="aide">Nombre d'alertes par tranche de 2 heures.</p>
+        <div id="g-alertes" class="graphique"></div>
+        <div id="l-alertes" class="legende"></div>
+        <details class="donnees"><summary>Voir les données</summary><div id="t-alertes"></div></details>
+      </article>
+      <article class="carte">
+        <h2>Patients par niveau de risque</h2>
+        <p class="aide">Selon les filtres choisis ci-dessus.</p>
+        <div id="g-risque" class="graphique"></div>
+        <details class="donnees"><summary>Voir les données</summary><div id="t-risque"></div></details>
+      </article>
+    </div>
+
+    <article class="carte">
+      <h2>Patients à surveiller</h2>
+      <p class="aide">Les patients les plus à risque sont en haut. Choisissez un patient pour voir son dossier.</p>
+      <div class="defilement">
+        <table class="triage">
+          <thead>
+            <tr>
+              <th scope="col">Risque</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Fréquence cardiaque (bpm)</th>
+              <th scope="col">SpO2 (%)</th>
+              <th scope="col">Température (°C)</th>
+              <th scope="col" class="col-nombre">Alertes 24 h</th>
+              <th scope="col" class="col-derniere">Dernière alerte</th>
+              <th scope="col"><span class="sr">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="corps-patients"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="carte" id="dossier" hidden></article>
+  </section>
+
+  <section id="interventions" hidden>
+    <div class="intro">
+      <h2>Interventions d'urgence</h2>
+      <p class="aide">Une fiche est créée automatiquement pour chaque alerte traitée. La liste se met à jour toute seule.</p>
+    </div>
+    <div id="liste-interventions" class="liste-cartes"></div>
+  </section>
+
+  <section id="cnam" hidden>
+    <div class="carte">
+      <h2>Droits et feuille de soins</h2>
+      <form id="form-cnam">
+        <label>Patient
+          <select id="cnam-patient" name="patient"><option>P001</option><option>P002</option><option>P003</option></select>
+        </label>
+        <label>Code vignette <input name="codeVignette" required placeholder="CNAM-1001"></label>
+        <label>Code acte <select name="codeActe"><option>C</option><option>CS</option><option>K</option></select></label>
+        <label>Coefficient (pour la feuille) <input name="coefficient" type="number" min="1" max="500" value="1" required></label>
+        <div class="actions">
+          <button value="droits">Vérifier les droits</button>
+          <button value="feuille">Émettre la feuille de soins</button>
+        </div>
+      </form>
+      <p id="resultat-cnam" class="resultat"></p>
+    </div>
+    <div class="carte">
+      <h2>Historique des feuilles de soins</h2>
+      <ul id="liste-feuilles" class="liste"></ul>
+    </div>
+    <div class="carte">
+      <h2>Comparer les garanties</h2>
+      <form id="form-comparer">
+        <label>Avec le patient <select name="autre"><option>P002</option><option>P001</option><option>P003</option></select></label>
+        <div class="actions"><button>Comparer</button></div>
+      </form>
+      <p id="resultat-comparer" class="resultat"></p>
+    </div>
+  </section>
+
+  <!-- ===== Portail patient ===== -->
+  <section id="rdv" hidden>
     <div class="carte">
       <h2 id="titre-rdv">Prendre un rendez-vous</h2>
       <form id="form-rdv">
         <label>Créneau <select name="creneauId" required></select></label>
         <label>Motif <input name="motif" required minlength="3"></label>
-        <button>Enregistrer</button>
-        <button type="button" id="abandon" class="secondaire" hidden>Abandonner la modification</button>
+        <div class="actions">
+          <button>Enregistrer</button>
+          <button type="button" id="abandon" class="secondaire" hidden>Abandonner la modification</button>
+        </div>
       </form>
     </div>
-    <div class="carte"><h2>Mes rendez-vous</h2><ul id="liste-rdv"></ul></div>
+    <div class="carte"><h2>Mes rendez-vous</h2><ul id="liste-rdv" class="liste"></ul></div>
   </section>
 
   <section id="profil" hidden>
@@ -42,80 +161,29 @@
         <label>Téléphone (8 chiffres) <input name="telephone" required pattern="[0-9]{8}"></label>
         <label>E-mail <input name="email" type="email" required></label>
         <label>Adresse <input name="adresse" required minlength="2"></label>
-        <button>Mettre à jour</button>
+        <div class="actions"><button>Mettre à jour</button></div>
       </form>
     </div>
-    <div class="carte"><h2>Ordonnances</h2><ul id="liste-ordonnances"></ul></div>
-  </section>
-
-  <section id="cnam" hidden>
-    <div class="carte">
-      <h2>Droits et feuille de soins</h2>
-      <form id="form-cnam">
-        <label>Code vignette <input name="codeVignette" required placeholder="CNAM-1001"></label>
-        <label>Code acte <select name="codeActe"><option>C</option><option>CS</option><option>K</option></select></label>
-        <label>Coefficient (pour la feuille) <input name="coefficient" type="number" min="1" max="500" value="1" required></label>
-        <button value="droits">Vérifier les droits</button>
-        <button value="feuille">Émettre la feuille de soins</button>
-      </form>
-      <p id="resultat-cnam"></p>
-    </div>
-    <div class="carte">
-      <h2>Historique des feuilles de soins</h2>
-      <ul id="liste-feuilles"></ul>
-    </div>
-    <div class="carte">
-      <h2>Comparer les garanties</h2>
-      <form id="form-comparer">
-        <label>Avec le patient <select name="autre"><option>P002</option><option>P001</option><option>P003</option></select></label>
-        <button>Comparer</button>
-      </form>
-      <p id="resultat-comparer"></p>
-    </div>
+    <div class="carte"><h2>Ordonnances</h2><ul id="liste-ordonnances" class="liste"></ul></div>
   </section>
 
   <section id="urgence" hidden>
     <div class="carte">
       <h2>Intervention d'urgence (simulation)</h2>
-      <p>Aucun service de secours réel n'est contacté.</p>
+      <p class="aide">Aucun service de secours réel n'est contacté.</p>
       <form id="form-urgence">
         <label>Motif <input name="motif" required minlength="3"></label>
-        <button value="rendez-vous" class="danger">Réserver un créneau d'urgence</button>
-        <button value="ambulances" class="danger">Envoyer une ambulance</button>
+        <div class="actions">
+          <button value="rendez-vous" class="danger">Réserver un créneau d'urgence</button>
+          <button value="ambulances" class="danger">Envoyer une ambulance</button>
+        </div>
       </form>
-    </div>
-  </section>
-
-  <section id="dashboard" hidden>
-    <div class="carte">
-      <h2>Fiches d'intervention</h2>
-      <p class="aide">Créées automatiquement par l'orchestrateur à chaque alerte critique (rafraîchies toutes les 5 s).</p>
-      <ul id="liste-fiches"></ul>
-    </div>
-    <div class="carte">
-      <h2>Journal du workflow d'urgence</h2>
-      <ul id="liste-journal"></ul>
-    </div>
-    <div class="carte">
-      <h2>Patients suivis</h2>
-      <form id="form-filtre">
-        <label>Service <select name="service"><option value="">Tous</option></select></label>
-        <label>Pathologie <select name="pathologie"><option value="">Toutes</option></select></label>
-        <label>Niveau de risque
-          <select name="niveauRisque">
-            <option value="">Tous</option><option>FAIBLE</option><option>MOYEN</option><option>ELEVE</option><option>CRITIQUE</option>
-          </select>
-        </label>
-        <button>Filtrer</button>
-      </form>
-      <ul id="liste-patients"></ul>
-    </div>
-    <div class="carte" id="dossier" hidden>
-      <h2 id="titre-dossier"></h2>
-      <div id="contenu-dossier"></div>
     </div>
   </section>
 </main>
+</div>
+<script src="charts.js"></script>
+<script src="dashboard.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
