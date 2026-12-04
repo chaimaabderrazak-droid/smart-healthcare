@@ -1,0 +1,587 @@
+openapi: 3.1.0
+info:
+  title: API REST - Portail Patient
+  description: Les requêtes arrivent par la gateway, qui authentifie l'utilisateur
+    et ajoute les en-têtes X-Role, X-Patient-Id et X-Medecin-Id. Un patient n'accède
+    qu'à ses propres données (403 sinon).
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /medecins:
+    get:
+      summary: Medecins Disponibles
+      description: Médecins en activité, proposés aux patients pour la prise de rendez-vous.
+      operationId: medecins_disponibles_medecins_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Medecin'
+                type: array
+                title: Response Medecins Disponibles Medecins Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /creneaux:
+    get:
+      summary: Creneaux Disponibles
+      operationId: creneaux_disponibles_creneaux_get
+      parameters:
+      - name: urgence
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Urgence
+      - name: medecinId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Creneau'
+                title: Response Creneaux Disponibles Creneaux Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /rendez-vous:
+    get:
+      summary: Lister Rdv
+      operationId: lister_rdv_rendez_vous_get
+      parameters:
+      - name: patientId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Patientid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RendezVous'
+                title: Response Lister Rdv Rendez Vous Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      summary: Ajouter Rdv
+      operationId: ajouter_rdv_rendez_vous_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RendezVousCreation'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /rendez-vous/{rdv_id}:
+    get:
+      summary: Lire Rdv
+      operationId: lire_rdv_rendez_vous__rdv_id__get
+      parameters:
+      - name: rdv_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Rdv Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      summary: Modifier Rdv
+      operationId: modifier_rdv_rendez_vous__rdv_id__put
+      parameters:
+      - name: rdv_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Rdv Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RendezVousModification'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      summary: Annuler Rdv
+      operationId: annuler_rdv_rendez_vous__rdv_id__delete
+      parameters:
+      - name: rdv_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Rdv Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /patients/{patient_id}:
+    get:
+      summary: Lire Profil
+      operationId: lire_profil_patients__patient_id__get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profil'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      summary: Modifier Profil
+      operationId: modifier_profil_patients__patient_id__patch
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfilModification'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profil'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /patients/{patient_id}/prescriptions:
+    get:
+      summary: Historique Prescriptions
+      operationId: historique_prescriptions_patients__patient_id__prescriptions_get
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Patient Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prescription'
+                title: Response Historique Prescriptions Patients  Patient Id  Prescriptions
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /urgences/rendez-vous:
+    post:
+      summary: Reserver Urgence
+      operationId: reserver_urgence_urgences_rendez_vous_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeUrgence'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RendezVous'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /urgences/ambulances:
+    post:
+      summary: Envoyer Ambulance
+      description: 'Simulation : aucune ambulance réelle n''est contactée.'
+      operationId: envoyer_ambulance_urgences_ambulances_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeUrgence'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ambulance'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Ambulance:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        motif:
+          type: string
+          minLength: 3
+          title: Motif
+        id:
+          type: integer
+          title: Id
+        adresse:
+          type: string
+          title: Adresse
+        statut:
+          type: string
+          const: envoyee
+          title: Statut
+      type: object
+      required:
+      - patientId
+      - motif
+      - id
+      - adresse
+      - statut
+      title: Ambulance
+    Creneau:
+      properties:
+        id:
+          type: integer
+          title: Id
+        medecinId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
+        medecin:
+          type: string
+          title: Medecin
+        debut:
+          type: string
+          format: date-time
+          title: Debut
+        urgence:
+          type: boolean
+          title: Urgence
+      type: object
+      required:
+      - id
+      - medecin
+      - debut
+      - urgence
+      title: Creneau
+    DemandeUrgence:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        motif:
+          type: string
+          minLength: 3
+          title: Motif
+      type: object
+      required:
+      - patientId
+      - motif
+      title: DemandeUrgence
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Medecin:
+      properties:
+        id:
+          type: string
+          title: Id
+        nom:
+          type: string
+          title: Nom
+        specialite:
+          type: string
+          title: Specialite
+      type: object
+      required:
+      - id
+      - nom
+      - specialite
+      title: Medecin
+    Prescription:
+      properties:
+        id:
+          type: integer
+          title: Id
+        date:
+          type: string
+          title: Date
+        medecin:
+          type: string
+          title: Medecin
+        medicament:
+          type: string
+          title: Medicament
+        posologie:
+          type: string
+          title: Posologie
+      type: object
+      required:
+      - id
+      - date
+      - medecin
+      - medicament
+      - posologie
+      title: Prescription
+    Profil:
+      properties:
+        id:
+          type: string
+          title: Id
+        nom:
+          type: string
+          title: Nom
+        telephone:
+          type: string
+          title: Telephone
+        email:
+          type: string
+          title: Email
+        adresse:
+          type: string
+          title: Adresse
+      type: object
+      required:
+      - id
+      - nom
+      - telephone
+      - email
+      - adresse
+      title: Profil
+    ProfilModification:
+      properties:
+        telephone:
+          anyOf:
+          - type: string
+            pattern: ^\d{8}$
+          - type: 'null'
+          title: Telephone
+        email:
+          anyOf:
+          - type: string
+            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          - type: 'null'
+          title: Email
+        adresse:
+          anyOf:
+          - type: string
+            minLength: 2
+          - type: 'null'
+          title: Adresse
+      type: object
+      title: ProfilModification
+    RendezVous:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        creneauId:
+          type: integer
+          title: Creneauid
+        motif:
+          type: string
+          minLength: 3
+          title: Motif
+        id:
+          type: integer
+          title: Id
+        medecinId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
+        medecin:
+          type: string
+          title: Medecin
+        debut:
+          type: string
+          format: date-time
+          title: Debut
+        patientNom:
+          type: string
+          title: Patientnom
+      type: object
+      required:
+      - patientId
+      - creneauId
+      - motif
+      - id
+      - medecin
+      - debut
+      - patientNom
+      title: RendezVous
+    RendezVousCreation:
+      properties:
+        patientId:
+          type: string
+          title: Patientid
+        creneauId:
+          type: integer
+          title: Creneauid
+        motif:
+          type: string
+          minLength: 3
+          title: Motif
+      type: object
+      required:
+      - patientId
+      - creneauId
+      - motif
+      title: RendezVousCreation
+    RendezVousModification:
+      properties:
+        creneauId:
+          type: integer
+          title: Creneauid
+        motif:
+          type: string
+          minLength: 3
+          title: Motif
+      type: object
+      required:
+      - creneauId
+      - motif
+      title: RendezVousModification
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

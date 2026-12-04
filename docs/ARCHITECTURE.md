@@ -53,7 +53,7 @@ Après la connexion, chaque rôle voit uniquement son interface (la gateway appl
 | Rôle | Interface | Onglets |
 |---|---|---|
 | patient | Portail patient (REST) | Rendez-vous, Profil et ordonnances, Urgence |
-| medecin, admin | Console du personnel (GraphQL, SOAP, orchestrateur) | Tableau de bord, Interventions, Assurance CNAM |
+| medecin, admin | Console du personnel (GraphQL, SOAP, orchestrateur) | Tableau de bord, Rendez-vous, Interventions, Assurance CNAM, Contrats d'API |
 
 Le tableau de bord présente : indicateurs clés, alertes par tranche de 2 h (colonnes empilées), patients par niveau de risque (barres), tableau de triage trié par gravité avec mini-courbes, puis dossier détaillé (courbes FC, SpO2, température avec zone habituelle et seuil d'alerte). Chaque niveau de risque associe couleur, forme et texte (jamais la couleur seule). Chaque graphique a une vue « Voir les données » en tableau. Les graphiques sont dessinés en SVG sans bibliothèque externe (`charts.js`, `dashboard.js`) à cause de la politique CSP `default-src 'self'`. Les données de démonstration (10 patients fictifs, 24 h de mesures) sont générées par `services/graphql-dashboard/src/donnees.js`.
 
@@ -65,3 +65,21 @@ Le tableau de bord présente : indicateurs clés, alertes par tranche de 2 h (co
 
 ## Limites connues
 Données fictives en mémoire, perdues au redémarrage. Comptes en mémoire et mots de passe de démonstration (à remplacer par une base de données). Le trafic est en HTTP : en production, utiliser HTTPS. La déconnexion supprime le cookie, mais un jeton déjà copié reste valide jusqu'à son expiration. Un médecin ou un admin peut appeler toute opération GraphQL, y compris la mutation `creerFicheIntervention`. Les vignettes CNAM de l'orchestrateur sont codées en dur (P001 à P003).
+
+## Contrats d'API
+
+| Service | Contrat | Fichier |
+|---|---|---|
+| SOAP | WSDL | `web-client/contrats/dossier-patient.wsdl` |
+| REST | OpenAPI | `web-client/contrats/portail-patient.openapi.yaml` |
+| GraphQL | Schéma | `web-client/contrats/dashboard.graphql` |
+| gRPC | Protobuf | `web-client/contrats/telemetrie.proto` |
+
+Ils sont affichés et téléchargeables dans l'onglet « Contrats d'API » de la console (médecin et admin). Ce sont des copies : si un service change, recopier son contrat (le WSDL se régénère avec `http://localhost:8001/?wsdl`).
+
+## Prise de rendez-vous et agenda des médecins
+
+- Le patient choisit un médecin en activité (`GET /api/rest/medecins`), puis un créneau libre de ce médecin (`GET /api/rest/creneaux?medecinId=M002`). Un médecin inactif (ex. M004) n'est jamais proposé et ses créneaux sont refusés (400).
+- Les comptes médecins portent un identifiant médecin (M001 `medecin`, M002 `medecin2`, M003 `medecin3`). L'auth-service le met dans le jeton, la gateway le transmet à l'API REST dans `X-Medecin-Id`.
+- `GET /api/rest/rendez-vous` renvoie : au patient ses rendez-vous, au médecin ceux de son agenda uniquement (le rendez-vous d'un autre médecin répond 404), à l'admin tous. L'onglet « Rendez-vous » de la console s'actualise toutes les 8 secondes.
+- Le médecin consulte mais ne modifie pas ni n'annule les rendez-vous (403).

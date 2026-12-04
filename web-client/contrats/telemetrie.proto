@@ -1,0 +1,32 @@
+syntax = "proto3";
+package telemetrie;
+
+service Telemetrie {
+  // le capteur envoie un flux continu de mesures
+  rpc StreamConstantes (stream Mesure) returns (Accuse);
+  // l'orchestrateur s'abonne aux alertes
+  rpc SubscribeAlertes (Abonnement) returns (stream Alerte);
+}
+
+message Mesure {
+  string id_patient = 1;
+  int64  horodatage = 2;
+  int32  frequence_cardiaque = 3;
+  int32  spo2 = 4;
+  float  temperature = 5;
+  bool   chute = 6;
+}
+
+message Accuse { int32 mesures_recues = 1; }
+message Abonnement { string id_abonne = 1; }
+
+enum Priorite { MOYENNE = 0; HAUTE = 1; CRITIQUE = 2; }
+
+message Alerte {
+  string   id_alerte = 1;
+  string   id_patient = 2;
+  Priorite priorite = 3;
+  string   motif = 4;
+  Mesure   mesure = 5;
+  int64    horodatage = 6;
+}

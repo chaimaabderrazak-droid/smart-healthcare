@@ -233,3 +233,9 @@ details.donnees summary { cursor: pointer; color: var(--encre2); font-size: 0.9r
   .hero-valeur { font-size: 2.8rem; }
   #maj { margin-left: 0; flex-basis: 100%; }
 }
+
+/* Contrats d'API */
+pre.contrat { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 12px; background: var(--page); border: 1px solid var(--bordure); border-radius: 6px; font: 0.85rem/1.5 ui-monospace, Consolas, monospace; white-space: pre; }
+#liste-contrats .carte h3 { margin: 0 0 4px; font-size: 1.05rem; }
+#liste-contrats .carte a { display: inline-block; margin: 4px 0 8px; color: var(--serie-1); }
+#liste-contrats, #liste-contrats .carte { min-width: 0; }

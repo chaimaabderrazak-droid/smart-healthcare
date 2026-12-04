@@ -26,14 +26,16 @@
     <button>Se connecter</button>
   </form>
   <p id="erreur-connexion" class="erreur-texte" role="alert"></p>
-  <p class="aide">Comptes de démonstration : patient1 / patient123 (dossier P001), medecin / medecin123, admin / admin123.</p>
+  <p class="aide">Comptes de démonstration : patient1 / patient123 (dossier P001), medecin / medecin123 (Dr Ben Salah), medecin2 et medecin3 (même mot de passe), admin / admin123.</p>
 </section>
 
 <div id="application" hidden>
 <nav id="onglets" aria-label="Sections">
   <button data-tab="dashboard">Tableau de bord</button>
+  <button data-tab="agenda">Rendez-vous</button>
   <button data-tab="interventions">Interventions</button>
   <button data-tab="cnam">Assurance CNAM</button>
+  <button data-tab="contrats">Contrats d'API</button>
   <button data-tab="rdv">Rendez-vous</button>
   <button data-tab="profil">Profil et ordonnances</button>
   <button data-tab="urgence">Urgence</button>
@@ -99,6 +101,26 @@
     <article class="carte" id="dossier" hidden></article>
   </section>
 
+  <section id="agenda" hidden>
+    <article class="carte">
+      <h2 id="agenda-titre">Mes rendez-vous</h2>
+      <p class="aide"><span id="agenda-compte"></span> <span id="maj-agenda"></span></p>
+      <div class="defilement">
+        <table class="triage">
+          <thead>
+            <tr>
+              <th scope="col">Date et heure</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Motif</th>
+              <th scope="col" id="col-medecin" hidden>Médecin</th>
+            </tr>
+          </thead>
+          <tbody id="corps-agenda"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
   <section id="interventions" hidden>
     <div class="intro">
       <h2>Interventions d'urgence</h2>
@@ -138,11 +160,20 @@
     </div>
   </section>
 
+  <section id="contrats" hidden>
+    <div class="intro">
+      <h2>Contrats d'API</h2>
+      <p class="aide">Le contrat décrit ce que chaque service accepte et renvoie. Chaque service a le sien, dans le format de sa technologie.</p>
+    </div>
+    <div id="liste-contrats" class="liste-cartes"></div>
+  </section>
+
   <!-- ===== Portail patient ===== -->
   <section id="rdv" hidden>
     <div class="carte">
       <h2 id="titre-rdv">Prendre un rendez-vous</h2>
       <form id="form-rdv">
+        <label>Médecin <select name="medecinId" required></select></label>
         <label>Créneau <select name="creneauId" required></select></label>
         <label>Motif <input name="motif" required minlength="3"></label>
         <div class="actions">

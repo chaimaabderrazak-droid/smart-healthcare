@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: API REST - Portail Patient
   description: Les requêtes arrivent par la gateway, qui authentifie l'utilisateur
-    et ajoute les en-têtes X-Role et X-Patient-Id. Un patient n'accède qu'à ses propres
-    données (403 sinon).
+    et ajoute les en-têtes X-Role, X-Patient-Id et X-Medecin-Id. Un patient n'accède
+    qu'à ses propres données (403 sinon).
   version: 1.0.0
 paths:
   /health:
@@ -16,6 +16,27 @@ paths:
           content:
             application/json:
               schema: {}
+  /medecins:
+    get:
+      summary: Medecins Disponibles
+      description: Médecins en activité, proposés aux patients pour la prise de rendez-vous.
+      operationId: medecins_disponibles_medecins_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Medecin'
+                type: array
+                title: Response Medecins Disponibles Medecins Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /creneaux:
     get:
       summary: Creneaux Disponibles
@@ -28,6 +49,14 @@ paths:
           type: boolean
           default: false
           title: Urgence
+      - name: medecinId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
       responses:
         '200':
           description: Successful Response
@@ -329,6 +358,11 @@ components:
         id:
           type: integer
           title: Id
+        medecinId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
         medecin:
           type: string
           title: Medecin
@@ -369,6 +403,23 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    Medecin:
+      properties:
+        id:
+          type: string
+          title: Id
+        nom:
+          type: string
+          title: Nom
+        specialite:
+          type: string
+          title: Specialite
+      type: object
+      required:
+      - id
+      - nom
+      - specialite
+      title: Medecin
     Prescription:
       properties:
         id:
@@ -456,12 +507,30 @@ components:
         id:
           type: integer
           title: Id
+        medecinId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Medecinid
+        medecin:
+          type: string
+          title: Medecin
+        debut:
+          type: string
+          format: date-time
+          title: Debut
+        patientNom:
+          type: string
+          title: Patientnom
       type: object
       required:
       - patientId
       - creneauId
       - motif
       - id
+      - medecin
+      - debut
+      - patientNom
       title: RendezVous
     RendezVousCreation:
       properties:

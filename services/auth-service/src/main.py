@@ -33,16 +33,18 @@ def hacher(mot_de_passe, sel):
     return hashlib.pbkdf2_hmac("sha256", mot_de_passe.encode(), sel, ITERATIONS)
 
 
-def ajouter(identifiant, mot_de_passe, role, nom, patient_id=None):
+def ajouter(identifiant, mot_de_passe, role, nom, patient_id=None, medecin_id=None):
     sel = secrets.token_bytes(16)
-    UTILISATEURS[identifiant] = {"role": role, "nom": nom, "patientId": patient_id,
+    UTILISATEURS[identifiant] = {"role": role, "nom": nom, "patientId": patient_id, "medecinId": medecin_id,
                                  "sel": sel, "hash": hacher(mot_de_passe, sel)}
 
 
 ajouter("patient1", "patient123", "patient", "Sami Mansour", "P001")
 ajouter("patient2", "patient123", "patient", "Leila Gharbi", "P002")
 ajouter("patient3", "patient123", "patient", "Karim Jlassi", "P003")
-ajouter("medecin", "medecin123", "medecin", "Dr Ben Salah")
+ajouter("medecin", "medecin123", "medecin", "Dr Ben Salah", medecin_id="M001")
+ajouter("medecin2", "medecin123", "medecin", "Dr Trabelsi", medecin_id="M002")
+ajouter("medecin3", "medecin123", "medecin", "Dr Gharbi", medecin_id="M003")
 ajouter("admin", "admin123", "admin", "Administrateur")
 FAUX_SEL = secrets.token_bytes(16)  # même durée de calcul pour un identifiant inconnu
 
@@ -63,7 +65,7 @@ def creer_jeton(identifiant, utilisateur):
     maintenant = int(time.time())
     entete = b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
     charge = b64(json.dumps({"sub": identifiant, "role": utilisateur["role"],
-                             "pid": utilisateur["patientId"], "iat": maintenant,
+                             "pid": utilisateur["patientId"], "mid": utilisateur["medecinId"], "iat": maintenant,
                              "exp": maintenant + DUREE_S}, separators=(",", ":")).encode())
     return f"{entete}.{charge}.{signature(entete + '.' + charge)}"
 
@@ -126,7 +128,7 @@ class Connexion(BaseModel):
 
 def profil(identifiant, utilisateur):
     return {"username": identifiant, "nom": utilisateur["nom"], "role": utilisateur["role"],
-            "patientId": utilisateur["patientId"]}
+            "patientId": utilisateur["patientId"], "medecinId": utilisateur["medecinId"]}
 
 
 @app.post("/login")
@@ -165,4 +167,5 @@ def verify(niveau: str, request: Request):
     if donnees["role"] not in NIVEAUX.get(niveau, set()):
         raise HTTPException(403, "Accès refusé pour ce rôle")
     return Response(status_code=200, headers={"X-User": donnees["sub"], "X-Role": donnees["role"],
-                                              "X-Patient-Id": donnees["pid"] or ""})
+                                              "X-Patient-Id": donnees["pid"] or "",
+                                              "X-Medecin-Id": donnees.get("mid") or ""})

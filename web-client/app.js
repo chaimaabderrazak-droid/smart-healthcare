@@ -13,8 +13,8 @@ let rdvEnModification = null;
 // Chaque rôle a sa propre interface : le portail pour les patients, la console pour le personnel.
 const ONGLETS = {
   patient: ["rdv", "profil", "urgence"],
-  medecin: ["dashboard", "interventions", "cnam"],
-  admin: ["dashboard", "interventions", "cnam"],
+  medecin: ["dashboard", "agenda", "interventions", "cnam", "contrats"],
+  admin: ["dashboard", "agenda", "interventions", "cnam", "contrats"],
 };
 
 const patient = () => utilisateur?.patientId;
@@ -92,25 +92,27 @@ async function executer(action) {
 }
 
 // ---------- Portail patient : rendez-vous ----------
-// L'API ne liste que les créneaux libres : on mémorise leurs libellés.
-const libelles = new Map(JSON.parse(sessionStorage.getItem("libelles") || "[]"));
-const libelle = (id) => libelles.get(id) || `Créneau n° ${id}`;
+const quand = (iso) => new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 async function chargerRdv() {
   const id = patient();
-  const [normaux, urgents, liste] = await Promise.all([
-    rest("/creneaux"), rest("/creneaux?urgence=true"), rest(`/rendez-vous?patientId=${id}`)]);
+  const f = $("#form-rdv");
+  const medecins = await rest("/medecins");
   if (id !== patient()) return;
-  for (const c of [...normaux, ...urgents]) {
-    libelles.set(c.id, `${c.medecin}, ${new Date(c.debut).toLocaleString("fr-FR")}`);
-  }
-  sessionStorage.setItem("libelles", JSON.stringify([...libelles]));
+  // le médecin choisi est conservé quand la liste se recharge
+  const choisi = medecins.some((m) => m.id === f.medecinId.value) ? f.medecinId.value : medecins[0]?.id;
+  f.medecinId.replaceChildren(...medecins.map((m) => new Option(`${m.nom}, ${m.specialite}`, m.id)));
+  f.medecinId.value = choisi ?? "";
+  const [normaux, liste] = await Promise.all([
+    choisi ? rest(`/creneaux?medecinId=${encodeURIComponent(choisi)}`) : [],
+    rest(`/rendez-vous?patientId=${id}`)]);
+  if (id !== patient()) return;
 
-  const choix = $("#form-rdv").creneauId;
-  choix.replaceChildren(...normaux.map((c) => new Option(libelle(c.id), c.id)));
-  if (rdvEnModification) {
-    choix.prepend(new Option(`${libelle(rdvEnModification.creneauId)} (actuel)`, rdvEnModification.creneauId));
-    choix.value = rdvEnModification.creneauId;
+  f.creneauId.replaceChildren(...normaux.map((c) => new Option(quand(c.debut), c.id)));
+  if (!normaux.length) f.creneauId.append(new Option("Aucun créneau libre pour ce médecin", ""));
+  if (rdvEnModification && rdvEnModification.medecinId === choisi) {
+    f.creneauId.prepend(new Option(`${quand(rdvEnModification.debut)} (actuel)`, rdvEnModification.creneauId));
+    f.creneauId.value = rdvEnModification.creneauId;
   }
   $("#liste-rdv").replaceChildren();
   if (!liste.length) ligne("#liste-rdv", "Aucun rendez-vous.");
@@ -122,19 +124,22 @@ async function chargerRdv() {
       await chargerRdv();
       afficher("Rendez-vous annulé.");
     }, "danger"]];
-    // les créneaux 4 et 5 sont ceux des urgences : annulation seulement
-    if (![4, 5].includes(r.creneauId)) {
+    // les rendez-vous d'urgence n'ont pas de médecin choisi : annulation seulement
+    if (r.medecinId) {
       boutons.unshift(["Modifier", async () => {
         rdvEnModification = r;
         $("#titre-rdv").textContent = "Modifier le rendez-vous";
         $("#abandon").hidden = false;
-        $("#form-rdv").motif.value = r.motif;
+        f.motif.value = r.motif;
+        f.medecinId.value = r.medecinId;
         await chargerRdv();
       }, "secondaire"]);
     }
-    ligne("#liste-rdv", `${libelle(r.creneauId)} : ${r.motif}`, boutons);
+    ligne("#liste-rdv", `${r.medecin}, ${quand(r.debut)} : ${r.motif}`, boutons);
   }
 }
+
+$("#form-rdv").medecinId.onchange = () => executer(chargerRdv);
 
 function finModification() {
   rdvEnModification = null;
@@ -244,6 +249,78 @@ $("#form-comparer").onsubmit = (e) => {
   });
 };
 
+// ---------- Console : contrats d'API ----------
+const CONTRATS = [
+  { fichier: "dossier-patient.wsdl", nom: "SOAP, dossier patient et CNAM", format: "WSDL", adresse: "/api/soap/", role: "Droits d'assurance, feuilles de soins, comparaison des garanties." },
+  { fichier: "portail-patient.openapi.yaml", nom: "REST, portail patient", format: "OpenAPI", adresse: "/api/rest/", role: "Rendez-vous, profil, ordonnances, urgences." },
+  { fichier: "dashboard.graphql", nom: "GraphQL, tableau de bord", format: "Schéma GraphQL", adresse: "/api/graphql/", role: "Patients, constantes, alertes, fiches d'intervention." },
+  { fichier: "telemetrie.proto", nom: "gRPC, télémétrie", format: "Protobuf", adresse: "service interne (port 50051)", role: "Flux de mesures des capteurs et alertes." },
+];
+let contratsCharges = false;
+
+async function chargerContrats() {
+  if (contratsCharges) return;
+  const zone = $("#liste-contrats");
+  zone.replaceChildren();
+  for (const c of CONTRATS) {
+    const r = await fetch(`/contrats/${c.fichier}`);
+    if (!r.ok) throw new Error(`Contrat introuvable : ${c.fichier}`);
+    const texte = await r.text();
+    const carte = document.createElement("article");
+    carte.className = "carte";
+    const titre = document.createElement("h3");
+    titre.textContent = `${c.nom} (${c.format})`;
+    const info = document.createElement("p");
+    info.className = "aide";
+    info.textContent = `${c.role} Adresse : ${c.adresse}`;
+    const lien = document.createElement("a");
+    lien.href = `/contrats/${c.fichier}`;
+    lien.download = c.fichier;
+    lien.textContent = `Télécharger ${c.fichier}`;
+    const details = document.createElement("details");
+    details.className = "donnees";
+    const resume = document.createElement("summary");
+    resume.textContent = `Afficher le contrat (${texte.split("\n").length} lignes)`;
+    const code = document.createElement("pre");
+    code.className = "contrat";
+    code.tabIndex = 0;
+    code.textContent = texte;
+    details.append(resume, code);
+    carte.append(titre, info, lien, details);
+    zone.append(carte);
+  }
+  contratsCharges = true;
+}
+
+// ---------- Console : agenda des rendez-vous ----------
+async function chargerAgenda() {
+  const liste = await rest("/rendez-vous");
+  if (!utilisateur) return;
+  const admin = utilisateur.role === "admin";
+  $("#agenda-titre").textContent = admin ? "Tous les rendez-vous" : "Mes rendez-vous";
+  $("#col-medecin").hidden = !admin;
+  $("#agenda-compte").textContent = liste.length === 0 ? "Aucun rendez-vous pour le moment." :
+    `${liste.length} rendez-vous, du plus proche au plus lointain. La liste se met à jour toute seule.`;
+  const lignes = liste.map((r) => {
+    const tr = document.createElement("tr");
+    const cellules = [quand(r.debut), `${r.patientNom} (${r.patientId})`, r.motif];
+    if (admin) cellules.push(r.medecin);
+    for (const texte of cellules) {
+      const td = document.createElement("td");
+      td.textContent = texte;
+      tr.append(td);
+    }
+    return tr;
+  });
+  $("#corps-agenda").replaceChildren(...lignes);
+  $("#maj-agenda").textContent = `Mis à jour à ${new Date().toLocaleTimeString("fr-FR")}`;
+}
+
+// L'agenda se rafraîchit seul : un nouveau rendez-vous pris par un patient apparaît sans recharger la page
+setInterval(() => {
+  if (onglet === "agenda" && utilisateur) chargerAgenda().catch(() => {});
+}, 8000);
+
 // ---------- Navigation ----------
 const chargeurs = {
   rdv: chargerRdv,
@@ -252,6 +329,8 @@ const chargeurs = {
   cnam: chargerFeuilles,
   dashboard: () => Console.dashboard(),
   interventions: () => Console.interventions(),
+  contrats: chargerContrats,
+  agenda: chargerAgenda,
 };
 
 function ouvrir(nom) {
@@ -285,8 +364,6 @@ function afficherConnexion(message) {
   utilisateur = null;
   onglet = null;
   finModification();
-  libelles.clear();
-  try { sessionStorage.removeItem("libelles"); } catch (e) { /* stockage indisponible */ }
   for (const f of document.querySelectorAll("main form")) f.reset();
   for (const l of document.querySelectorAll("main .liste")) l.replaceChildren();
   for (const s of ["#resultat-cnam", "#resultat-comparer"]) $(s).textContent = "";
